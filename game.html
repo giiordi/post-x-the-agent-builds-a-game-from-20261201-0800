@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Star Catcher</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#060c1b;color:#fff;font-family:system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{height:100dvh;max-width:100vw;aspect-ratio:9/16;object-fit:contain;touch-action:none;box-shadow:0 0 100px #183d55} </style>
+<canvas id="game" width="540" height="960" aria-label="Star Catcher: arrows or drag to catch stars and dodge rocks"></canvas>
+<script src="game.js"></script><script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),G=StarCatcher;
+let s=G.create(),auto=new URLSearchParams(location.search).get('demo')==='1',target=270,keys={},last=0,acc=0;
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key.toLowerCase()==='r'){s=G.create();target=270;}});addEventListener('keyup',e=>keys[e.key]=false);
+function pointer(e){const r=c.getBoundingClientRect();target=(e.clientX-r.left)*540/r.width;}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pointer(e);if(s.over){s=G.create();target=270;}};c.onpointermove=e=>{if(e.buttons||e.pointerType==='touch')pointer(e);};
+function text(t,x,y,size,color='#eaf8ff',align='left'){g.fillStyle=color;g.font=`${size>=24?'bold ':''}${size}px system-ui`;g.textAlign=align;g.fillText(t,x,y);}
+function star(x,y,r,rot){g.beginPath();for(let i=0;i<10;i++){let a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*.46:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();}
+function draw(){let bg=g.createLinearGradient(0,0,0,960);bg.addColorStop(0,'#080e25');bg.addColorStop(1,'#102c3b');g.fillStyle=bg;g.fillRect(0,0,540,960);
+ for(let i=0;i<75;i++){let x=(i*173+39)%540,y=(i*269+91)%960;g.globalAlpha=.25+.4*Math.abs(Math.sin(s.time*.6+i));g.fillStyle='#c5d5f1';g.fillRect(x,y,i%4===0?2:1,2);}g.globalAlpha=1;
+ text('STAR CATCHER',30,57,30);text(auto?'AUTOPILOT':'MIDNIGHT ARCADE',30,83,11,'#75d4d3');text(String(s.score).padStart(3,'0'),30,142,44,'#ffda83');text('SCORE',30,164,11,'#8ca7ba');text('♥ '.repeat(s.lives),510,136,27,'#ff8299','right');text('3 LIVES / +10 PER STAR',510,164,10,'#8ca7ba','right');
+ for(const o of s.objects){if(o.kind==='star'){g.shadowColor='#ffd26a';g.shadowBlur=23;g.fillStyle='#ffdf8d';star(o.x,o.y,o.r,o.rot);g.fill();}else{g.shadowBlur=0;g.fillStyle='#20273b';g.strokeStyle='#69748b';g.lineWidth=2;g.beginPath();for(let n=0;n<8;n++){let a=n*Math.PI/4+o.rot,r=o.r*(n%2?.82:1);g.lineTo(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r);}g.closePath();g.fill();g.stroke();}}g.shadowBlur=0;
+ for(const p of s.particles){g.fillStyle=p.kind==='star'?'#ffdf8d':'#ff8299';g.globalAlpha=p.life/.65;g.fillRect(p.x,p.y,4,4);}g.globalAlpha=1;
+ g.shadowColor='#6bfff0';g.shadowBlur=25;g.strokeStyle=s.flash?'#ff8299':'#7affec';g.fillStyle='#16464e';g.lineWidth=4;g.beginPath();g.moveTo(s.x-34,823);g.lineTo(s.x-25,856);g.quadraticCurveTo(s.x,869,s.x+25,856);g.lineTo(s.x+34,823);g.closePath();g.fill();g.stroke();g.beginPath();g.ellipse(s.x,823,34,7,0,0,Math.PI*2);g.stroke();g.shadowBlur=0;
+ text('CATCH THE LIGHT. DODGE THE DARK.',270,912,13,'#9bbbc6','center');text('← → or drag · R restart',270,937,12,'#7392a5','center');if(s.over){g.fillStyle='#060c1bdf';g.fillRect(0,350,540,240);text('NIGHT COMPLETE',270,430,34,'#ffda83','center');text(`SCORE ${s.score}`,270,480,26,'#fff','center');text('Press R or tap to restart',270,535,18,'#75d4d3','center');}}
+function loop(now){acc+=Math.min(.1,(now-last)/1000||0);last=now;while(acc>=1/60){if(keys.ArrowLeft)target=s.x-30;if(keys.ArrowRight)target=s.x+30;G.step(s,1/60,{auto,target});acc-=1/60;}draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+</script></html>
